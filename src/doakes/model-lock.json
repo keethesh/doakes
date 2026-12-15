@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "repository": "keethesh/Dexter-1-Compact-698MB",
+  "revision": "449098bfd32f1f0a0ecd465dd0d343f031946e82",
+  "total_bytes": 698674412,
+  "files": {
+    "assets/MANIFEST.json": {
+      "bytes": 657,
+      "sha256": "eb1723557e6ba27dc5f7fb139e2d9d94fdee1f484456332c907272edf245fb37"
+    },
+    "assets/layout.json": {
+      "bytes": 83973,
+      "sha256": "d21612a8ec00c20055f542506e3992f1f58efff11c434d9d68012570e3e4ba25"
+    },
+    "assets/tokenizer.json": {
+      "bytes": 12807982,
+      "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+    },
+    "assets/weights.dq": {
+      "bytes": 685781800,
+      "sha256": "c7ac934a21c2afa09338a3485aea8cac4ca3ec410321cc914370bf136cfdf45e"
+    }
+  },
+  "runtime": {
+    "dq_model.py": {
+      "bytes": 17243,
+      "sha256": "fc7eedff8be3d46d5c92bec42e9480fac194d43c8e6ca8d59e15328d82e9364e"
+    },
+    "dq_format.py": {
+      "bytes": 4312,
+      "sha256": "7ac620b0fff24584943b53e0d437a88b047e9bfd5f7366b91e993bcdff3b1dec"
+    },
+    "predict.py": {
+      "bytes": 3225,
+      "sha256": "e04e6ae495916d3bc78518730fb6f937b0fca909919fe15a9a7dc05447643b2e"
+    },
+    "requirements.txt": {
+      "sha256": "a3504d9bdd035dd342f5e8df151764a8d5d05258cfc79254905624b8260153ce"
+    },
+    "LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "NOTICE": {
+      "sha256": "77ce492834e427a22f5bd1a99c161daf26d8a64f942919bc323c9c497254a691"
+    },
+    "assets/weights.dq.NOTICE.txt": {
+      "sha256": "33114f3c0043ca3b6fe02eb936117a9ed80597b0c557ebc77b898467ac397e8d"
+    },
+    "examples/palette.png": {
+      "sha256": "f2d6d8b03c175d7fac7a15e095e4b9a640f075895c17e8b825307fa8c4592a26"
+    }
+  }
+}

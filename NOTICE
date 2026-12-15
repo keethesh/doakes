@@ -1,0 +1,14 @@
+Doakes Local
+An independently packaged derivative; not an official Steelman Labs release.
+
+The compact model uses Steelman Labs' Dexter, upstream model revision
+145b45ae6225c1623f0da38c93705b7cb0a6a4c6 and upstream code revision
+959f53a545d23359ad28ee374ba9b7fcd1718692, under Apache License 2.0.
+Model: https://huggingface.co/SteelmanLabs/Dexter-1-0.8B
+Code:  https://github.com/Steelman-Labs/dexter
+
+The Dexter model card credits HCompany's Holo-3.1-0.8B and Qwen 3.5 as
+its inherited vision/language lineage. Doakes changes the weight storage
+and distribution and adds its own setup, integrity, CLI and local IPC.
+Model data is distributed separately. See upstream and the exact private
+model distribution for notices attached to model-derived content.

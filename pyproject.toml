@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doakes-local"
+version = "0.1.0"
+description = "Local action proposals from the private Doakes compact Dexter derivative"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[project.optional-dependencies]
+download = ["huggingface_hub==1.24.0"]
+
+[project.scripts]
+doakes = "doakes.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+doakes = ["model-lock.json", "example.png"]

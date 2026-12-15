@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.coverage
+.env*
+*.sock
+*.dq
+*.safetensors
+*.npz
+weights/
+model-data/
