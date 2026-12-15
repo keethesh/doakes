@@ -70,4 +70,4 @@ Offline tests exercise per-file integrity, checksum and torn-copy failure, authe
 
 ## Provenance
 
-[Apache-2.0](LICENSE). See [NOTICE](NOTICE) for upstream pins, modifications, and model lineage. The exact runtime files, associated notices, and weight files are pinned to the [private Hugging Face release](https://huggingface.co/keethesh/Doakes/tree/449098bfd32f1f0a0ecd465dd0d343f031946e82). No weights, captured screenshots, private evaluation cases, or credentials are in Git.
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE) for upstream pins, modifications, and model lineage. The exact runtime files, associated notices, and weight files are pinned to the [private Hugging Face release](https://huggingface.co/keethesh/Doakes-0.8B/tree/449098bfd32f1f0a0ecd465dd0d343f031946e82). No weights, captured screenshots, private evaluation cases, or credentials are in Git.

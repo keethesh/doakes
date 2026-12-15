@@ -44,7 +44,7 @@ class ArtifactsTest(unittest.TestCase):
         self.dest = self.root / "installed"
 
     def test_production_pin_and_total(self):
-        self.assertEqual(artifacts.LOCK["repository"], "keethesh/Doakes")
+        self.assertEqual(artifacts.LOCK["repository"], "keethesh/Doakes-0.8B")
         with patch.dict("os.environ", {"XDG_DATA_HOME": str(self.root)}):
             self.assertEqual(artifacts.default_root(), self.root / "doakes" / artifacts.LOCK["revision"])
         self.assertEqual(artifacts.LOCK["revision"], "449098bfd32f1f0a0ecd465dd0d343f031946e82")
