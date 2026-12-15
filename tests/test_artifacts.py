@@ -44,6 +44,9 @@ class ArtifactsTest(unittest.TestCase):
         self.dest = self.root / "installed"
 
     def test_production_pin_and_total(self):
+        self.assertEqual(artifacts.LOCK["repository"], "keethesh/Doakes")
+        with patch.dict("os.environ", {"XDG_DATA_HOME": str(self.root)}):
+            self.assertEqual(artifacts.default_root(), self.root / "doakes" / artifacts.LOCK["revision"])
         self.assertEqual(artifacts.LOCK["revision"], "449098bfd32f1f0a0ecd465dd0d343f031946e82")
         self.assertEqual(artifacts.LOCK["total_bytes"], 698674412)
         self.assertEqual(sum(f["bytes"] for f in artifacts.LOCK["files"].values()), 698674412)
