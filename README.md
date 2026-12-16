@@ -84,6 +84,14 @@ Measured on the shipped `--fixture` (Apple M5, 10-core, 16 GB RAM; all variants 
 | `torch` GPU (`--device mps`) | 507.0 MB | 2,473 ms | 871–988 ms | 410 MB | 0.269 px |
 | `mlx` (Apple Silicon auto) | 507.0 MB | 419 ms | 329 ms | 610 MB | 0.061 px |
 
+Head-to-head against upstream [`SteelmanLabs/Dexter-1-0.8B`](https://huggingface.co/SteelmanLabs/Dexter-1-0.8B) (`MlxRunner`, BF16) on the same `480×300` `src/doakes/example.png` fixture (Apple M5, 10-core, 16 GB RAM):
+
+| Model / Runtime | Disk | Dependencies | Load | Warm Inference | Peak RSS | Drift vs Upstream |
+|---|---:|---|---:|---:|---:|---:|
+| Upstream `Dexter-1-0.8B` (`MlxRunner` BF16) | 4,456.4 MB | 113 pkgs (`torch`, `transformers`, `lerobot`, etc.) | 3,577–3,591 ms | 441–482 ms (med. 472 ms) | 982–1,011 MB | 0.00 px |
+| Doakes MLX (pinned pack) | 698.7 MB | Torch-free (`mlx`, `numpy`, `pillow`, `tokenizers`) | 1,615 ms | 359–386 ms (med. 360 ms) | 773 MB | 1.81 px |
+| Doakes MLX (`--profile balanced --prune-vocab`) | 507.0 MB | Torch-free (`mlx`, `numpy`, `pillow`, `tokenizers`) | 419 ms | 329–338 ms | 610 MB | ~1.8–1.9 px |
+
 ## Keep Doakes resident
 
 ~~~sh
