@@ -4,7 +4,6 @@
 
 Doakes is an independently packaged, compact derivative of Steelman Labs’ Dexter, not an official release.
 
-| | |
 |---|---|
 | Model data | **698,674,412 bytes** (666.31 MiB) pinned; **~507 MB** with `doakes compact --profile balanced --prune-vocab` |
 | Storage | Mixed groupwise 4/6/8-bit plus selected native-precision tensors |
