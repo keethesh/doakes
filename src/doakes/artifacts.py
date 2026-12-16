@@ -104,19 +104,28 @@ def install(
             ) from None
     if source is not None:
         # Verify before reserving a destination or duplicating hundreds of MB.
-        verify(source, lock=lock)
+        verified_source = verify(source, lock=lock)
+    else:
+        verified_source = None
     dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".doakes-install-") as tmp:
         stage = Path(tmp) / "snapshot"
         stage.mkdir(mode=0o700)
+        hardlinked_all = False
         if source is None:
             download(stage, lock)
         else:
+            hardlinked_all = True
             for name in _paths(lock, False):
+                src_file = _pinned_file(source, name)
                 p = stage / name
                 p.parent.mkdir(mode=0o700, exist_ok=True)
-                shutil.copyfile(_pinned_file(source, name), p)
-        result = verify(stage, lock=lock)
+                try:
+                    os.link(src_file, p)
+                except OSError:
+                    hardlinked_all = False
+                    shutil.copyfile(src_file, p)
+        result = verified_source if (verified_source is not None and hardlinked_all) else verify(stage, lock=lock)
         # A concurrent completed install wins; never replace an existing cache.
         if dest.exists() or dest.is_symlink():
             return verify(dest, lock=lock)

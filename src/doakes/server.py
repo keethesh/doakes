@@ -67,8 +67,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
-    def reply(self, code, value):
-        body = json.dumps(value, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    def reply(self, code, value, *, raw_body: bytes | None = None):
+        body = raw_body if raw_body is not None else json.dumps(value, allow_nan=False, separators=(",", ":")).encode("utf-8")
         if len(body) > MAX_REPLY:
             code, body = 500, b'{"error":"Proposal exceeded reply size."}'
         self.send_response(code)
@@ -114,11 +114,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             args = decode_request(body)
             result = self.server.engine.predict(*args)
-            json.dumps(result, allow_nan=False)
+            payload = json.dumps(
+                {"model": "Doakes", "proposal": result}, allow_nan=False, separators=(",", ":")
+            ).encode("utf-8")
         except DoakesError as exc:
             self.reply(400, {"error": str(exc)})
             return
         except Exception:
             self.reply(500, {"error": "Local prediction failed."})
             return
-        self.reply(200, {"model": "Doakes", "proposal": result})
+        self.reply(200, None, raw_body=payload)

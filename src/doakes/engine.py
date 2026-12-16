@@ -1,14 +1,17 @@
-"""Offline adapter for the exact hash-pinned Dexter compact action runtime."""
+"""Offline adapter for Doakes: native MLX, cross-platform FastTorch (CPU/CUDA/MPS), and legacy runtime."""
 from __future__ import annotations
 
+import hashlib
+from importlib import import_module
 from io import BytesIO
+import json
 from pathlib import Path
 import sys
 import threading
 from types import ModuleType, SimpleNamespace
 from typing import Any, Protocol
 
-from .artifacts import runtime_bytes, verify
+from .artifacts import LOCK, runtime_bytes, verify
 from .errors import DoakesError
 from .protocol import MAX_PIXELS
 
@@ -79,9 +82,14 @@ class NativeEngine:
         self.meta = meta
         self.release = release
         self.np = np
+        self._times = self.np.arange(60, dtype=self.np.float64) / 30
+        self._pil = None
 
     def _jpeg(self, raw: bytes):
-        from PIL import Image, UnidentifiedImageError
+        if self._pil is None:
+            from PIL import Image, UnidentifiedImageError
+            self._pil = (Image, UnidentifiedImageError)
+        Image, UnidentifiedImageError = self._pil
         try:
             with Image.open(BytesIO(raw), formats=("PNG", "JPEG")) as im:
                 if (not 224 <= min(im.size) <= max(im.size) <= 4096
@@ -107,7 +115,7 @@ class NativeEngine:
         state[:, 2] = left_held
         result = self.model.fire(dict(
             jpeg=(old, now), prompt=f"Device: pc. Screen: {w}x{h}. Task: {task}",
-            states=state, times=self.np.arange(60, dtype=self.np.float64) / 30,
+            states=state, times=self._times,
         ))
         result.update(
             profile=self.meta["mode"], model_data_bytes=self.meta["model_data_bytes"],
@@ -117,28 +125,89 @@ class NativeEngine:
         return result
 
 
-def load_engine(root: Path, threads: int) -> Engine:
-    global _THREADS
-    # Complete integrity check before importing even the hash-pinned source.
-    verify(root)
+def _mlx_available() -> bool:
     try:
-        from importlib import import_module
+        import_module("mlx.core")
+        return True
+    except ImportError:
+        return False
+
+
+def _read_manifest(root: Path, *, verify_integrity: bool) -> tuple[dict[str, Any], bool]:
+    assets = root / "assets"
+    manifest_path = assets / "MANIFEST.json"
+    if not manifest_path.is_file():
+        raise DoakesError("Missing MANIFEST.json in model assets directory.")
+    raw_manifest = manifest_path.read_bytes()
+    meta = json.loads(raw_manifest.decode("utf-8"))
+    is_compact = bool(meta.get("compact")) or (assets / "weights.mlx.safetensors").is_file()
+    if not is_compact and verify_integrity:
+        verify(root, data_only=True)
+    meta.setdefault("model_data_bytes", LOCK["total_bytes"])
+    meta["manifest_sha256"] = hashlib.sha256(raw_manifest).hexdigest()
+    return meta, is_compact
+
+
+def _configure_torch_threads(torch, threads: int) -> None:
+    global _THREADS
+    with _LOAD_LOCK:
+        if _THREADS is None:
+            torch.set_num_threads(threads)
+            torch.set_num_interop_threads(1)
+            _THREADS = threads
+        elif _THREADS != threads:
+            raise DoakesError("Torch threads are already configured; use a new process to change them.")
+
+
+def load_engine(
+    root: Path,
+    threads: int,
+    *,
+    backend: str = "auto",
+    device: str = "auto",
+    low_mem: bool = False,
+    verify_integrity: bool = True,
+) -> Engine:
+    if backend not in ("auto", "mlx", "torch", "legacy"):
+        raise DoakesError("backend must be 'auto', 'mlx', 'torch', or 'legacy'.")
+
+    assets = root / "assets"
+
+    # 1. Apple Silicon MLX backend (fastest + lowest RAM, zero PyTorch required)
+    if backend == "mlx" or (backend == "auto" and device in ("auto", "mps") and _mlx_available()):
+        try:
+            meta, _ = _read_manifest(root, verify_integrity=verify_integrity)
+            from .mlx_engine import MLXEngine
+            return MLXEngine(assets, meta)
+        except ImportError:
+            if backend == "mlx":
+                raise DoakesError('Install the MLX extra: python -m pip install ".[mlx]"') from None
+
+    # 2. Universal FastTorch backend (Linux/Windows/macOS CPU FP32, CUDA, MPS)
+    if backend in ("auto", "torch"):
+        try:
+            meta, _ = _read_manifest(root, verify_integrity=verify_integrity)
+            torch = import_module("torch")
+            _configure_torch_threads(torch, threads)
+            from .torch_engine import FastTorchEngine
+            return FastTorchEngine(assets, meta, device=device, low_mem=low_mem)
+        except ImportError:
+            if backend == "torch":
+                raise DoakesError("A native dependency is missing. Install requirements-runtime.txt.") from None
+
+    # 3. Legacy upstream dq_model.py runner (exact untouched reference path)
+    if verify_integrity:
+        verify(root)
+    try:
         torch = import_module("torch")
         np = import_module("numpy")
         modules = _released_modules(root)
     except ImportError:
         raise DoakesError("A native dependency is missing. Install requirements-runtime.txt.") from None
     fmt, mod, cli = [modules[name] for name in MODULES]
-    assets = root / "assets"
     try:
         meta = fmt.validate_pack(assets)
-        with _LOAD_LOCK:
-            if _THREADS is None:
-                torch.set_num_threads(threads)
-                torch.set_num_interop_threads(1)
-                _THREADS = threads
-            elif _THREADS != threads:
-                raise DoakesError("Torch threads are already configured; use a new process to change them.")
+        _configure_torch_threads(torch, threads)
         return NativeEngine(mod.QDexter(assets, meta), meta, cli, np)
     except DoakesError:
         raise

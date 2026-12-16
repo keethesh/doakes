@@ -14,6 +14,7 @@ dependencies = []
 
 [project.optional-dependencies]
 download = ["huggingface_hub==1.24.0"]
+mlx = ["mlx>=0.25.0", "numpy>=2.0", "Pillow>=10.0", "tokenizers>=0.20"]
 
 [project.scripts]
 doakes = "doakes.cli:main"

@@ -6,11 +6,12 @@ Doakes is an independently packaged, compact derivative of Steelman Labs’ Dext
 
 | | |
 |---|---|
-| Model data | **698,674,412 bytes** (666.31 MiB), separate from this repo |
+| Model data | **698,674,412 bytes** (666.31 MiB) pinned; **~507 MB** with `doakes compact --profile balanced --prune-vocab` |
 | Storage | Mixed groupwise 4/6/8-bit plus selected native-precision tensors |
 | Architecture | All 24 decoder and 12 vision blocks, original tokenizer, protected output heads |
+| Backends | `auto` selects native **MLX** (Apple Silicon, Torch-free) or **FastTorch** (Linux/Windows/macOS CPU, CUDA, MPS); `--backend legacy` preserves the untouched pinned `dq_model.py` runner |
 | Prior qualification | 72/72 first-chunk decision matches to the intact model on new synthetic offline cases. Both were independently correct on 37/72 and made the same 2 wrong proposals; p95 cursor drift was 0.876 px on active cases. Another 28/28 regression comparisons agreed. |
-| Out of scope | Live app success, lower latency, hardware acceleration, and stock Dexter / GGUF / MLX / Transformers compatibility. |
+| Out of scope | Live app success and stock Dexter / GGUF / Transformers compatibility. |
 
 ## Set up
 
@@ -31,7 +32,13 @@ doakes verify
 doakes predict --fixture
 ~~~
 
-On macOS or where CPU wheel selection is not needed, skip the line using a custom PyTorch index. Authenticate locally with a Hugging Face account that already has read access to the private release. Do not put a token in a command, issue or commit.
+On macOS Apple Silicon, you can skip PyTorch completely and install the smaller native MLX extra instead:
+
+~~~sh
+python -m pip install ".[download,mlx]"
+~~~
+
+On other platforms where CPU wheel selection is not needed, skip the line using a custom PyTorch index. Authenticate locally with a Hugging Face account if accessing a private release. Do not put a token in a command, issue or commit.
 
 The [lock file](src/doakes/model-lock.json) pins one private Hugging Face revision and SHA-256 for every allowed file: four model data files and eight small runtime, demo and notice files. Install verifies bytes before making the cache available; it does not execute downloaded code. Doakes uses those specific checked Python files when you explicitly run a prediction. It re-verifies them before import and has no unverified runtime or larger-model fallback. Allow about 1 GB free for a direct install, or more if retaining a separate snapshot.
 
@@ -43,7 +50,39 @@ Already have the full pinned Hub snapshot locally? Install `.` without the downl
 doakes predict screenshot.png 'Click the Preview button.' --cursor 0.45 0.5
 ~~~
 
-Optional `--previous-frame` supplies a same-size prior frame; `--left-held` marks the initial left button state. Output preserves the exact compact runtime’s 60-step action chunk and status vocabulary. Treat it as a proposal, never an execution receipt. The shipped `--fixture` uses the private release’s previously tested fake Preview panel and same inputs. This repository also ships its own benign fake panel in `src/doakes/example.png` for integration tests.
+Optional `--previous-frame` supplies a same-size prior frame; `--left-held` marks the initial left button state. Additional runtime flags for `predict` and `serve`:
+
+- `--backend auto|mlx|torch|legacy` — `auto` picks `mlx` on Apple Silicon (when installed) and `torch` (`FastTorchEngine`) everywhere else; `legacy` runs the untouched hash-pinned `dq_model.py`.
+- `--device auto|cpu|cuda|mps` — device selection for the `torch` backend (`auto` picks CUDA -> MPS -> CPU FP32).
+- `--low-mem` — stream quantized linear weights from `mmap` on CPU (~34% less RAM and ~10× faster load than the legacy runtime).
+- `--threads N` — CPU thread count (up to `os.cpu_count()`).
+- `--fast` — skip SHA-256 re-hashing on startup for an already-verified local snapshot.
+
+Output preserves the exact compact runtime’s 60-step action chunk and status vocabulary. Treat it as a proposal, never an execution receipt. The shipped `--fixture` uses the release’s previously tested fake Preview panel and same inputs. This repository also ships its own benign fake panel in `src/doakes/example.png` for integration tests.
+
+## Compact model pack (smaller & faster on every platform)
+
+`doakes compact` uses pure NumPy (no MLX or PyTorch required) to re-pack a verified snapshot into a smaller universal `.dq` pack readable by both `FastTorchEngine` and `MLXEngine`:
+
+~~~sh
+doakes compact --dest ~/.local/share/doakes/compact --profile balanced --prune-vocab
+doakes predict --fixture --model-dir ~/.local/share/doakes/compact
+~~~
+
+- `--profile balanced` (default): Language MLPs at Q4 (`g=64`), vision + attention + `visual.merger.linear_fc1` at Q6 (`g=64`), with `column_scale` baked in.
+- `--profile accurate`: All quantized linear layers + `visual.merger.linear_fc1` at Q6 (`g=64`).
+- `--profile small`: All quantized linear layers at Q4 (`g=32`).
+- `--prune-vocab`: Prunes non-Latin BPE merges while keeping all 256 byte-fallback tokens, ASCII/UI/code tokens, and special tokens (shrinks `tokenizer.json` from 12.8 MB to 3.5 MB and `embed_tokens` from 143 MB to 73.7 MB, with full UTF-8 byte fallback).
+
+Measured on the shipped `--fixture` (Apple M5, 10-core, 16 GB RAM; all variants matched gesture `2`):
+
+| Backend / Mode | Disk | Load | Warm Inference | Peak RSS | Drift vs Legacy |
+|---|---:|---:|---:|---:|---:|
+| Legacy `dq_model.py` (CPU BF16) | 698.7 MB | 6,254 ms | 25,633 ms | 1,614 MB | 0.000 px |
+| `torch` CPU (`--device cpu --threads 8`) | 507.0 MB | 1,890 ms | 2,060 ms | 3,071 MB | 0.054 px |
+| `torch` CPU low-mem (`--low-mem --threads 8`) | 507.0 MB | 597 ms | 2,661–3,330 ms | 1,059 MB | 0.054 px |
+| `torch` GPU (`--device mps`) | 507.0 MB | 2,473 ms | 871–988 ms | 410 MB | 0.269 px |
+| `mlx` (Apple Silicon auto) | 507.0 MB | 419 ms | 329 ms | 610 MB | 0.061 px |
 
 ## Keep Doakes resident
 
