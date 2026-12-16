@@ -4,13 +4,14 @@
 
 Doakes is an independently packaged, compact derivative of Steelman Labs’ Dexter, not an official release.
 
-|---|---|
-| Model data | **698,674,412 bytes** (666.31 MiB) pinned; **~507 MB** with `doakes compact --profile balanced --prune-vocab` |
-| Storage | Mixed groupwise 4/6/8-bit plus selected native-precision tensors |
-| Architecture | All 24 decoder and 12 vision blocks, original tokenizer, protected output heads |
-| Backends | `auto` selects native **MLX** (Apple Silicon, Torch-free) or **FastTorch** (Linux/Windows/macOS CPU, CUDA, MPS); `--backend legacy` preserves the untouched pinned `dq_model.py` runner |
-| Prior qualification | 72/72 first-chunk decision matches to the intact model on new synthetic offline cases. Both were independently correct on 37/72 and made the same 2 wrong proposals; p95 cursor drift was 0.876 px on active cases. Another 28/28 regression comparisons agreed. |
-| Out of scope | Live app success and stock Dexter / GGUF / Transformers compatibility. |
+| Category                | Details                                                                                                                                                                                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model data**          | **698,674,412 bytes** (666.31 MiB) pinned; **\~507 MB** with `doakes compact --profile balanced --prune-vocab`                                                                                                                                                               |
+| **Storage**             | Mixed groupwise 4/6/8-bit quantization, with selected native-precision tensors.                                                                                                                                                                                              |
+| **Architecture**        | All 24 decoder and 12 vision blocks, original tokenizer, and protected output heads.                                                                                                                                                                                         |
+| **Backends**            | `auto` selects native **MLX** (Apple Silicon, Torch-free) or **FastTorch** (Linux/Windows/macOS CPU, CUDA, MPS). `--backend legacy` preserves the untouched pinned `dq_model.py` runner.                                                                                     |
+| **Prior qualification** | **72/72** first-chunk decision matches to the intact model on new synthetic offline cases. Both were independently correct on 37/72 and made the same 2 wrong proposals. P95 cursor drift was **0.876 px** on active cases. Another **28/28** regression comparisons agreed. |
+| **Out of scope**        | Live app success and compatibility with stock Dexter, GGUF, or Transformers.                                                                                                                                                                                                 |
 
 ## Set up
 
